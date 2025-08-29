@@ -1,0 +1,17 @@
+{
+  "packageId": "wpkhl6mqjyFXg",
+  "spaceId": "spcMV6ybblVim",
+  "entry": "./src/index.tsx",
+  "name": {
+    "zh-CN": "产品对比可视化",
+    "en-US": "产品对比可视化"
+  },
+  "icon": "./package_icon.png",
+  "cover": "./cover.png",
+  "authorIcon": "./author_icon.png",
+  "description": {
+    "zh-CN": "产品对比可视化 的描述",
+    "en-US": "产品对比可视化 description"
+  },
+  "sandbox": true
+}
