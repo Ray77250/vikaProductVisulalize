@@ -1,11 +1,12 @@
 import React, { useState, useMemo, useCallback } from 'react';
-import { useRecordsAll } from '@apitable/widget-sdk';
+import { useRecordsAll, useFields, useActiveViewId } from '@apitable/widget-sdk';
 
 interface ProductSelectorProps {
   visible: boolean;
   onVisibleChange: (visible: boolean) => void;
   onSelect: (productIds: string[]) => void;
   maxSelection?: number;
+  selectedFieldId?: string | null;
 }
 
 // ProductSelector 组件 - 产品选择弹窗
@@ -13,33 +14,34 @@ export const ProductSelector: React.FC<ProductSelectorProps> = ({
   visible,
   onVisibleChange,
   onSelect,
-  maxSelection = 4
+  maxSelection = 100,
+  selectedFieldId
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedProducts, setSelectedProducts] = useState<Set<string>>(new Set());
-
   const records = useRecordsAll();
+  const activeViewId = useActiveViewId();
+  const fields = useFields(activeViewId);
+
+  // 获取产品显示名称
+  const getProductDisplayName = useCallback((record: any) => {
+    if (selectedFieldId) {
+      const field = fields.find(f => f.id === selectedFieldId);
+      if (field) {
+        return record.getCellValueString(selectedFieldId) || '未命名产品';
+      }
+    }
+    return record.title || '未命名产品';
+  }, [selectedFieldId, fields]);
 
   // 过滤产品数据
   const filteredProducts = useMemo(() => {
     return records.filter(record => {
       if (!searchTerm) return true;
-
-      const title = record.title?.toLowerCase() || '';
-      const brand = record.getCellValueString('品牌')?.toLowerCase() || '';
-
-      return title.includes(searchTerm.toLowerCase()) ||
-             brand.includes(searchTerm.toLowerCase());
+      const displayName = getProductDisplayName(record).toLowerCase();
+      return displayName.includes(searchTerm.toLowerCase())
     });
-  }, [records, searchTerm]);
-
-  // 获取品牌字段的值（使用字段ID）
-  const getBrandValue = useCallback((record: any) => {
-    // 尝试不同的品牌相关字段
-    return record.getCellValueString('品牌') ||
-           record.getCellValueString('brand') ||
-           '未知品牌';
-  }, []);
+  }, [records, searchTerm, getProductDisplayName]);
 
   const handleProductToggle = useCallback((productId: string) => {
     setSelectedProducts(prev => {
@@ -80,7 +82,7 @@ export const ProductSelector: React.FC<ProductSelectorProps> = ({
         borderRadius: '12px',
         width: '90%',
         maxWidth: '600px',
-        maxHeight: '70vh',
+        maxHeight: '420px',
         display: 'flex',
         flexDirection: 'column'
       }}>
@@ -111,7 +113,7 @@ export const ProductSelector: React.FC<ProductSelectorProps> = ({
         <div style={{ padding: '16px' }}>
           <input
             type="text"
-            placeholder="搜索产品名称或品牌..."
+            placeholder={`搜索${selectedFieldId ? fields.find(f => f.id === selectedFieldId)?.name || '产品' : '产品名称'}`}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             style={{
@@ -128,7 +130,9 @@ export const ProductSelector: React.FC<ProductSelectorProps> = ({
         <div style={{
           flex: 1,
           padding: '0 16px 16px',
-          overflowY: 'auto'
+          overflowY: 'auto',
+          scrollbarWidth: 'thin',
+          scrollbarColor: '#c1c1c1 transparent'
         }}>
           {filteredProducts.length === 0 ? (
             <div style={{
@@ -175,7 +179,8 @@ export const ProductSelector: React.FC<ProductSelectorProps> = ({
                       cursor: 'pointer',
                       background: isSelected ? 'linear-gradient(135deg, #f0f8ff 0%, #e6f3ff 100%)' : 'white',
                       transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                      transform: isSelected ? 'scale(1.02) translateY(-2px)' : 'scale(1)',
+                      transform: isSelected ? 'scale(1.02)' : 'scale(1)',
+                      marginTop: '5px',
                       boxShadow: isSelected
                         ? '0 4px 15px rgba(0,123,255,0.2), 0 2px 8px rgba(0,123,255,0.1)'
                         : '0 1px 4px rgba(0,0,0,0.08)',
@@ -190,36 +195,8 @@ export const ProductSelector: React.FC<ProductSelectorProps> = ({
                       color: '#333',
                       fontWeight: 'bold'
                     }}>
-                      {record.title || '未命名产品'}
+                      {getProductDisplayName(record)}
                     </h3>
-                    <p style={{
-                      margin: '0',
-                      fontSize: '12px',
-                      color: '#666'
-                    }}>
-                      {getBrandValue(record)}
-                    </p>
-                    {isSelected && (
-                      <div style={{
-                        position: 'absolute',
-                        top: '8px',
-                        right: '8px',
-                        background: 'linear-gradient(135deg, #28a745 0%, #20c997 100%)',
-                        color: 'white',
-                        borderRadius: '50%',
-                        width: '20px',
-                        height: '20px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: '12px',
-                        fontWeight: 'bold',
-                        boxShadow: '0 1px 4px rgba(40,167,69,0.3)',
-                        animation: 'bounceIn 0.3s ease-out'
-                      }}>
-                        ✓
-                      </div>
-                    )}
                   </div>
                 );
               })}
