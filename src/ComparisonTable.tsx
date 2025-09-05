@@ -1,19 +1,19 @@
 import React, { useMemo, useCallback, useEffect, useState } from 'react';
 import { useActiveViewId, useFields, useRecordsAll } from '@apitable/widget-sdk';
 
-interface ComparisonTableProps {
+interface CompareTableProps {
   selectedProductIds: string[];
   onRemoveProduct: (productId: string) => void;
-  showDifferencesOnly?: boolean;
-  onDifferenceCountChange?: (count: number) => void;
+  showDiff?: boolean;
+  onDiffChange?: (count: number) => void;
 }
 
 //产品对比表格
-export const ComparisonTable: React.FC<ComparisonTableProps> = ({
+export const CompareTable: React.FC<CompareTableProps> = ({
   selectedProductIds,
   onRemoveProduct,
-  showDifferencesOnly = false,
-  onDifferenceCountChange
+  showDiff = false,
+  onDiffChange
 }) => {
   const activeViewId = useActiveViewId();
   const fields = useFields(activeViewId);
@@ -23,7 +23,7 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
 
   // 切换分组展开状态
-  const toggleGroupExpansion = useCallback((category: string) => {
+  const toggleGroup = useCallback((category: string) => {
     setExpandedGroups(prev => {
       const newSet = new Set(prev);
       if (newSet.has(category)) {
@@ -35,8 +35,8 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
     });
   }, []);
 
-  // 获取产品显示标题 - 使用第二列字段
-  const getProductDisplayTitle = useCallback((record: any) => {
+  // 获取产品显示标题
+  const getTitle = useCallback((record: any) => {
     if (fields.length > 1) {
       const secondField = fields[1];
       return record.getCellValueString(secondField.id) || '未命名产品';
@@ -45,7 +45,7 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
   }, [fields]);
 
   // 获取选中的产品数据
-  const selectedProductData = useMemo(() => {
+  const selectedData = useMemo(() => {
     return selectedProductIds.map(id => {
       const record = records.find(r => r.id === id);
       if (!record) return null;
@@ -53,7 +53,7 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
       const productData: any = {
         id: record.id,
         title: record.title,
-        displayTitle: getProductDisplayTitle(record),
+        displayTitle: getTitle(record),
       };
 
       fields.forEach(field => {
@@ -63,10 +63,10 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
 
       return productData;
     }).filter(Boolean);
-  }, [selectedProductIds, records, fields, getProductDisplayTitle]);
+  }, [selectedProductIds, records, fields, getTitle]);
 
   // 按分类分组属性
-  const groupedAttributes = useMemo(() => {
+  const groupedAttrs = useMemo(() => {
     const groups: { [key: string]: { category: string; attributes: string[]; displayCount: number } } = {};
     fields.forEach(field => {
       // 优先使用字段描述进行分组，如果没有描述则使用"其他属性"
@@ -96,18 +96,18 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
   }, [fields]);
 
   // 检查属性是否有差异
-  const hasDifferences = useCallback((attributeName: string) => {
-    const values = selectedProductData.map(product => product[`${attributeName}_string`] || '');
+  const hasDiffs = useCallback((attributeName: string) => {
+    const values = selectedData.map(product => product[`${attributeName}_string`] || '');
     return new Set(values).size > 1;
-  }, [selectedProductData]);
+  }, [selectedData]);
 
-  // 计算每个分组实际显示的属性数量（考虑差异筛选）
-  const groupedAttributesWithDisplayCount = useMemo(() => {
-    return groupedAttributes.map(group => {
+  // 计算每个分组实际显示的属性数量
+  const dispGroups = useMemo(() => {
+    return groupedAttrs.map(group => {
       let displayCount = 0;
       group.attributes.forEach(attributeName => {
-        const hasDiff = hasDifferences(attributeName);
-        if (!showDifferencesOnly || hasDiff) {
+        const hasDiff = hasDiffs(attributeName);
+        if (!showDiff || hasDiff) {
           displayCount++;
         }
       });
@@ -116,48 +116,48 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
         displayCount
       };
     });
-  }, [groupedAttributes, hasDifferences, showDifferencesOnly]);
+  }, [groupedAttrs, hasDiffs, showDiff]);
 
-  // 初始化分组展开状态 - 默认全部展开
+  // 初始化分组展开状态
   useEffect(() => {
     setExpandedGroups(prev => {
       const newSet = new Set(prev);
-      groupedAttributes.forEach(group => newSet.add(group.category));
+      groupedAttrs.forEach(group => newSet.add(group.category));
       return newSet;
     });
-  }, [groupedAttributesWithDisplayCount]);
+  }, [dispGroups]);
 
-  const differenceCount = useMemo(() => {
+  const diffCount = useMemo(() => {
     let count = 0;
     fields.forEach(field => {
-      if (hasDifferences(field.name)) {
+      if (hasDiffs(field.name)) {
         count++;
       }
     });
     return count;
-  }, [fields, hasDifferences]);
+  }, [fields, hasDiffs]);
 
   // 当差异数量发生变化时，调用回调函数
   useEffect(() => {
-    if (onDifferenceCountChange) {
-      onDifferenceCountChange(differenceCount);
+    if (onDiffChange) {
+      onDiffChange(diffCount);
     }
-  }, [differenceCount, onDifferenceCountChange]);
+  }, [diffCount, onDiffChange]);
 
   // 计算是否需要居中显示（如果没有超出屏幕宽度就居中）
-  const shouldCenterCards = useMemo(() => {
+  const shouldCenter = useMemo(() => {
     if (typeof window === 'undefined') return false;
 
     const cardWidth = 300; 
     const gap = 20; 
     const padding = 40; 
-    const totalWidth = selectedProductData.length * cardWidth + (selectedProductData.length - 1) * gap + padding;
+    const totalWidth = selectedData.length * cardWidth + (selectedData.length - 1) * gap + padding;
 
     return totalWidth <= window.innerWidth;
-  }, [selectedProductData.length]);
+  }, [selectedData.length]);
 
   // 处理包含逗号的数据，自动换行显示
-  const formatCellValue = useCallback((value: string) => {
+  const formatValue = useCallback((value: string) => {
     if (!value || value === '—') return value;
 
     if (value.includes(',')) {
@@ -172,7 +172,7 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
     return value;
   }, []);
 
-  if (selectedProductData.length === 0) {
+  if (selectedData.length === 0) {
     return (
       <div style={{
         textAlign: 'center',
@@ -212,9 +212,9 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
         WebkitOverflowScrolling: 'touch',
         scrollbarWidth: 'thin',
         scrollbarColor: '#c1c1c1 transparent',
-        justifyContent: shouldCenterCards ? 'center' : 'flex-start'
+        justifyContent: shouldCenter ? 'center' : 'flex-start'
       }}>
-        {selectedProductData.map((product, index) => (
+        {selectedData.map((product, index) => (
           <div key={product.id} style={{
             background: 'white',
             borderRadius: '16px',
@@ -274,15 +274,15 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
               padding: '0',
               width: '100%',
             }}>
-              {groupedAttributesWithDisplayCount.map(group => {
+              {dispGroups.map(group => {
                 const isExpanded = expandedGroups.has(group.category);
                 return (
                   <div key={group.category} style={{
                     borderBottom: '1px solid #f0f0f0'
                   }}>
-                    {/* 分组标题 - 可点击展开/收起 */}
+                    {/* 分组标题 */}
                     <button
-                      onClick={() => toggleGroupExpansion(group.category)}
+                      onClick={() => toggleGroup(group.category)}
                       style={{
                         background: '#f8f9fa',
                         padding: '12px 16px',
@@ -325,8 +325,8 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
                         padding: '0'
                       }}>
                     {group.attributes.map(attributeName => {
-                      const hasDiff = hasDifferences(attributeName);
-                      if (showDifferencesOnly && !hasDiff) return null;
+                      const hasDiff = hasDiffs(attributeName);
+                      if (showDiff && !hasDiff) return null;
 
                       return (
                         <div key={attributeName} style={{
@@ -358,7 +358,7 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
                             wordBreak: 'break-word',
                             lineHeight: '1.4'
                           }}>
-                            {formatCellValue(product[`${attributeName}_string`] || '—')}
+                            {formatValue(product[`${attributeName}_string`] || '—')}
                           </div>
                         </div>
                       );
@@ -374,7 +374,7 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
       </div>
 
       {/* 差异提示 */}
-      {showDifferencesOnly && (
+      {showDiff && (
         <div style={{
           background: 'white',
           borderRadius: '8px',

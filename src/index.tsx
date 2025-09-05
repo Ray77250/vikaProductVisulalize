@@ -2,24 +2,24 @@ import React, { useState, useCallback } from 'react';
 import { initializeWidget } from '@apitable/widget-sdk';
 import { Setting } from './setting';
 import { ProductSelector } from './ProductSelector';
-import { ComparisonTable } from './ComparisonTable';
+import { CompareTable } from './ComparisonTable';
 
 // 主组件
-export const ProductComparison: React.FC = () => {
-  const [selectorVisible, setSelectorVisible] = useState(false);
-  const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
-  const [showDifferencesOnly, setShowDifferencesOnly] = useState(false);
+export const ProductCompare: React.FC = () => {
+  const [selectorShown, setSelectorShown] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [showDiff, setShowDiff] = useState(false);
   const [differenceCount, setDifferenceCount] = useState(0);
 
-  const handleProductSelect = useCallback((productIds: string[]) => {
-    setSelectedProductIds(productIds);
+  const onProductSelect = useCallback((productIds: string[]) => {
+    setSelectedIds(productIds);
   }, []);
 
-  const handleRemoveProduct = useCallback((productId: string) => {
-    setSelectedProductIds(prev => prev.filter(id => id !== productId));
+  const removeProduct = useCallback((productId: string) => {
+    setSelectedIds(prev => prev.filter(id => id !== productId));
   }, []);
 
-  const handleDifferenceCountChange = useCallback((count: number) => {
+  const onDiffChange = useCallback((count: number) => {
     setDifferenceCount(count);
   }, []);
 
@@ -53,7 +53,7 @@ export const ProductComparison: React.FC = () => {
             gap: '12px'
           }}>
             <button
-              onClick={() => setSelectorVisible(true)}
+              onClick={() => setSelectorShown(true)}
               style={{
                 padding: '6px 12px',
                 background: '#5DADE2',
@@ -66,7 +66,7 @@ export const ProductComparison: React.FC = () => {
                 cursor: 'pointer',
               }}
             >
-              选择产品对比 ({selectedProductIds.length})
+              选择产品对比 ({selectedIds.length})
             </button>
           </div>
         </div>
@@ -87,7 +87,7 @@ export const ProductComparison: React.FC = () => {
             fontWeight: '600',
             display: 'inline-block'
           }}>
-            已选择 {selectedProductIds.length} 个产品，共 {differenceCount} 个差异属性
+            已选择 {selectedIds.length} 个产品，共 {differenceCount} 个差异属性
           </div>
           <label style={{
               display: 'flex',
@@ -103,8 +103,8 @@ export const ProductComparison: React.FC = () => {
             }}>
               <input
                 type="checkbox"
-                checked={showDifferencesOnly}
-                onChange={(e) => setShowDifferencesOnly(e.target.checked)}
+                checked={showDiff}
+                onChange={(e) => setShowDiff(e.target.checked)}
                 style={{
                   width: '15px',
                   height: '15px',
@@ -116,18 +116,18 @@ export const ProductComparison: React.FC = () => {
       </div>
 
       {/* 产品对比卡片 */}
-      <ComparisonTable
-        selectedProductIds={selectedProductIds}
-        onRemoveProduct={handleRemoveProduct}
-        showDifferencesOnly={showDifferencesOnly}
-        onDifferenceCountChange={handleDifferenceCountChange}
+      <CompareTable
+        selectedProductIds={selectedIds}
+        onRemoveProduct={removeProduct}
+        showDiff={showDiff}
+        onDiffChange={onDiffChange}
       />
 
       {/* 产品选择弹窗 */}
       <ProductSelector
-        visible={selectorVisible}
-        onVisibleChange={setSelectorVisible}
-        onSelect={handleProductSelect}
+        visible={selectorShown}
+        onVisibleChange={setSelectorShown}
+        onSelect={onProductSelect}
       />
 
       {/* 设置组件 */}
@@ -136,4 +136,4 @@ export const ProductComparison: React.FC = () => {
   );
 };
 
-initializeWidget(ProductComparison, process.env.WIDGET_PACKAGE_ID);
+initializeWidget(ProductCompare, process.env.WIDGET_PACKAGE_ID);

@@ -1,26 +1,26 @@
 import React, { useState, useMemo, useCallback } from 'react';
 import { useRecordsAll, useFields, useActiveViewId } from '@apitable/widget-sdk';
 
-interface ProductSelectorProps {
+interface ProdSelectorProps {
   visible: boolean;
   onVisibleChange: (visible: boolean) => void;
   onSelect: (productIds: string[]) => void;
 }
 
 // 产品选择弹窗
-export const ProductSelector: React.FC<ProductSelectorProps> = ({
+export const ProductSelector: React.FC<ProdSelectorProps> = ({
   visible,
   onVisibleChange,
   onSelect
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedProducts, setSelectedProducts] = useState<Set<string>>(new Set());
+  const [selectedProds, setSelectedProds] = useState<Set<string>>(new Set());
   const records = useRecordsAll();
   const activeViewId = useActiveViewId();
   const fields = useFields(activeViewId);
 
   // 获取产品显示名称
-  const getProductDisplayName = useCallback((record: any) => {
+  const getProdName = useCallback((record: any) => {
     if (fields.length > 1) {
       const secondField = fields[1];
       return record.getCellValueString(secondField.id) || '未命名产品';
@@ -29,16 +29,16 @@ export const ProductSelector: React.FC<ProductSelectorProps> = ({
   }, [fields]);
 
   // 过滤产品数据
-  const filteredProducts = useMemo(() => {
+  const filteredProds = useMemo(() => {
     return records.filter(record => {
       if (!searchTerm) return true;
-      const displayName = getProductDisplayName(record).toLowerCase();
+      const displayName = getProdName(record).toLowerCase();
       return displayName.includes(searchTerm.toLowerCase())
     });
-  }, [records, searchTerm, getProductDisplayName]);
+  }, [records, searchTerm, getProdName]);
 
-  const handleProductToggle = useCallback((productId: string) => {
-    setSelectedProducts(prev => {
+  const toggleProd = useCallback((productId: string) => {
+    setSelectedProds(prev => {
       const newSet = new Set(prev);
       if (newSet.has(productId)) {
         newSet.delete(productId);
@@ -50,11 +50,11 @@ export const ProductSelector: React.FC<ProductSelectorProps> = ({
   }, []);
 
   const handleConfirm = useCallback(() => {
-    onSelect(Array.from(selectedProducts));
+    onSelect(Array.from(selectedProds));
     onVisibleChange(false);
-    setSelectedProducts(new Set());
+    setSelectedProds(new Set());
     setSearchTerm('');
-  }, [selectedProducts, onSelect, onVisibleChange]);
+  }, [selectedProds, onSelect, onVisibleChange]);
 
   if (!visible) return null;
 
@@ -128,7 +128,7 @@ export const ProductSelector: React.FC<ProductSelectorProps> = ({
           scrollbarWidth: 'thin',
           scrollbarColor: '#c1c1c1 transparent'
         }}>
-          {filteredProducts.length === 0 ? (
+          {filteredProds.length === 0 ? (
             <div style={{
               textAlign: 'center',
               padding: '40px 16px',
@@ -158,14 +158,14 @@ export const ProductSelector: React.FC<ProductSelectorProps> = ({
               gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))',
               gap: '12px'
             }}>
-              {filteredProducts.map(record => {
+              {filteredProds.map(record => {
                 const productId = record.id;
-                const isSelected = selectedProducts.has(productId);
+                const isSelected = selectedProds.has(productId);
 
                 return (
                   <div
                     key={productId}
-                    onClick={() => handleProductToggle(productId)}
+                    onClick={() => toggleProd(productId)}
                     style={{
                       border: '2px solid #5DADE2',
                       borderRadius: '8px',
@@ -187,7 +187,7 @@ export const ProductSelector: React.FC<ProductSelectorProps> = ({
                       color: '#333',
                       fontWeight: 'bold'
                     }}>
-                      {getProductDisplayName(record)}
+                      {getProdName(record)}
                     </h3>
                   </div>
                 );
@@ -205,7 +205,7 @@ export const ProductSelector: React.FC<ProductSelectorProps> = ({
           alignItems: 'center'
         }}>
           <div style={{ color: '#666', fontSize: '12px' }}>
-            已选择 {selectedProducts.size} 个产品
+            已选择 {selectedProds.size} 个产品
           </div>
           <div>
             <button
@@ -225,18 +225,18 @@ export const ProductSelector: React.FC<ProductSelectorProps> = ({
             </button>
             <button
               onClick={handleConfirm}
-              disabled={selectedProducts.size === 0}
+              disabled={selectedProds.size === 0}
               style={{
                 padding: '6px 12px',
-                background: selectedProducts.size === 0 ? '#ccc' : '#5DADE2',
+                background: selectedProds.size === 0 ? '#ccc' : '#5DADE2',
                 color: 'white',
                 border: 'none',
                 borderRadius: '4px',
-                cursor: selectedProducts.size === 0 ? 'not-allowed' : 'pointer',
+                cursor: selectedProds.size === 0 ? 'not-allowed' : 'pointer',
                 fontSize: '12px'
               }}
             >
-              确认 ({selectedProducts.size})
+              确认 ({selectedProds.size})
             </button>
           </div>
         </div>
