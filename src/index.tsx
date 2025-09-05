@@ -3,23 +3,24 @@ import { initializeWidget } from '@apitable/widget-sdk';
 import { Setting } from './setting';
 import { ProductSelector } from './ProductSelector';
 import { ComparisonTable } from './ComparisonTable';
-import { FieldSelector } from './FieldSelector';
-
-
 
 // 主组件
 export const ProductComparison: React.FC = () => {
   const [selectorVisible, setSelectorVisible] = useState(false);
   const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
   const [showDifferencesOnly, setShowDifferencesOnly] = useState(false);
-  const [selectedFieldId, setSelectedFieldId] = useState<string | null>(null);
-  
+  const [differenceCount, setDifferenceCount] = useState(0);
+
   const handleProductSelect = useCallback((productIds: string[]) => {
     setSelectedProductIds(productIds);
   }, []);
 
   const handleRemoveProduct = useCallback((productId: string) => {
     setSelectedProductIds(prev => prev.filter(id => id !== productId));
+  }, []);
+
+  const handleDifferenceCountChange = useCallback((count: number) => {
+    setDifferenceCount(count);
   }, []);
 
   return (
@@ -34,7 +35,7 @@ export const ProductComparison: React.FC = () => {
     }}>
       {/* 头部控制栏 */}
       <div style={{ 
-        background: 'white',
+        background: '#f8f9fa',
         padding: '12px',
         borderRadius: '8px',
         marginBottom: '12px',
@@ -42,74 +43,75 @@ export const ProductComparison: React.FC = () => {
       }}>
         <div style={{
           display: 'flex',
-          justifyContent: 'space-between',
+          justifyContent: 'center',
           alignItems: 'center',
           marginBottom: '8px'
         }}>
-          <h1 style={{
-            margin: 0,
-            color: '#333',
-            fontSize: '16px'
-          }}>
-            产品对比可视化
-          </h1>
           <div style={{
             display: 'flex',
             alignItems: 'center',
             gap: '12px'
           }}>
-            <FieldSelector
-              selectedFieldId={selectedFieldId}
-              onFieldChange={setSelectedFieldId}
-            />
             <button
               onClick={() => setSelectorVisible(true)}
               style={{
                 padding: '6px 12px',
-                background: '#007bff',
+                background: '#5DADE2',
+                marginLeft: '30px',
                 color: 'white',
                 border: 'none',
-                borderRadius: '4px',
-                fontSize: '12px',
+                borderRadius: '40px',
+                fontSize: '16px',
+                fontWeight: '600',
                 cursor: 'pointer',
-                fontWeight: 'bold'
               }}
             >
-              选择产品 ({selectedProductIds.length})
+              选择产品对比 ({selectedProductIds.length})
             </button>
           </div>
         </div>
 
-                {/* 控制选项 */}
+        {/* 控制选项 */}
         <div style={{
           display: 'flex',
           gap: '12px',
-          alignItems: 'center'
+          alignItems: 'center',
+          justifyContent: 'center'
         }}>
-            <label style={{
+          <div style={{
+            fontSize: '14px',
+            color: 'rgb(108, 72, 135)',
+            background: '#F0F0FF',
+            padding: '6px 12px',
+            borderRadius: '20px',
+            fontWeight: '600',
+            display: 'inline-block'
+          }}>
+            已选择 {selectedProductIds.length} 个产品，共 {differenceCount} 个差异属性
+          </div>
+          <label style={{
               display: 'flex',
               alignItems: 'center',
-            gap: '6px',
-            fontSize: '12px',
-            color: '#666'
+              gap: '6px',
+              fontSize: '14px',
+              fontWeight: '600',
+              color: 'rgb(108, 72, 135)',
+              background: '#F0F0FF',
+              padding: '6px 12px',
+              borderRadius: '20px',
+              cursor: 'pointer'
             }}>
               <input
                 type="checkbox"
                 checked={showDifferencesOnly}
                 onChange={(e) => setShowDifferencesOnly(e.target.checked)}
-              style={{
-                width: '12px',
-                height: '12px'
-              }}
-            />
-            只显示有差异的属性
-          </label>
-          <div style={{
-            fontSize: '12px',
-            color: '#666'
-          }}>
-            已选择 {selectedProductIds.length} 个产品进行对比
-          </div>
+                style={{
+                  width: '15px',
+                  height: '15px',
+                }}
+              />
+              只显示有差异的属性
+            </label>
         </div>
       </div>
 
@@ -118,7 +120,7 @@ export const ProductComparison: React.FC = () => {
         selectedProductIds={selectedProductIds}
         onRemoveProduct={handleRemoveProduct}
         showDifferencesOnly={showDifferencesOnly}
-        selectedFieldId={selectedFieldId}
+        onDifferenceCountChange={handleDifferenceCountChange}
       />
 
       {/* 产品选择弹窗 */}
@@ -126,7 +128,6 @@ export const ProductComparison: React.FC = () => {
         visible={selectorVisible}
         onVisibleChange={setSelectorVisible}
         onSelect={handleProductSelect}
-        selectedFieldId={selectedFieldId}
       />
 
       {/* 设置组件 */}

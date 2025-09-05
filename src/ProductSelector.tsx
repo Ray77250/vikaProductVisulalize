@@ -5,17 +5,13 @@ interface ProductSelectorProps {
   visible: boolean;
   onVisibleChange: (visible: boolean) => void;
   onSelect: (productIds: string[]) => void;
-  maxSelection?: number;
-  selectedFieldId?: string | null;
 }
 
 // ProductSelector 组件 - 产品选择弹窗
 export const ProductSelector: React.FC<ProductSelectorProps> = ({
   visible,
   onVisibleChange,
-  onSelect,
-  maxSelection = 100,
-  selectedFieldId
+  onSelect
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedProducts, setSelectedProducts] = useState<Set<string>>(new Set());
@@ -23,16 +19,14 @@ export const ProductSelector: React.FC<ProductSelectorProps> = ({
   const activeViewId = useActiveViewId();
   const fields = useFields(activeViewId);
 
-  // 获取产品显示名称
+  // 获取产品显示名称 - 使用第二列字段
   const getProductDisplayName = useCallback((record: any) => {
-    if (selectedFieldId) {
-      const field = fields.find(f => f.id === selectedFieldId);
-      if (field) {
-        return record.getCellValueString(selectedFieldId) || '未命名产品';
-      }
+    if (fields.length > 1) {
+      const secondField = fields[1];
+      return record.getCellValueString(secondField.id) || '未命名产品';
     }
     return record.title || '未命名产品';
-  }, [selectedFieldId, fields]);
+  }, [fields]);
 
   // 过滤产品数据
   const filteredProducts = useMemo(() => {
@@ -48,12 +42,12 @@ export const ProductSelector: React.FC<ProductSelectorProps> = ({
       const newSet = new Set(prev);
       if (newSet.has(productId)) {
         newSet.delete(productId);
-      } else if (newSet.size < maxSelection) {
+      } else {
         newSet.add(productId);
       }
       return newSet;
     });
-  }, [maxSelection]);
+  }, []);
 
   const handleConfirm = useCallback(() => {
     onSelect(Array.from(selectedProducts));
@@ -113,7 +107,7 @@ export const ProductSelector: React.FC<ProductSelectorProps> = ({
         <div style={{ padding: '16px' }}>
           <input
             type="text"
-            placeholder={`搜索${selectedFieldId ? fields.find(f => f.id === selectedFieldId)?.name || '产品' : '产品名称'}`}
+            placeholder={`搜索${fields.length > 1 ? fields[1].name : '产品名称'}`}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             style={{
@@ -173,7 +167,7 @@ export const ProductSelector: React.FC<ProductSelectorProps> = ({
                     key={productId}
                     onClick={() => handleProductToggle(productId)}
                     style={{
-                      border: `2px solid ${isSelected ? '#007bff' : '#e0e0e0'}`,
+                      border: '2px solid #5DADE2',
                       borderRadius: '8px',
                       padding: '12px',
                       cursor: 'pointer',
@@ -181,9 +175,7 @@ export const ProductSelector: React.FC<ProductSelectorProps> = ({
                       transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                       transform: isSelected ? 'scale(1.02)' : 'scale(1)',
                       marginTop: '5px',
-                      boxShadow: isSelected
-                        ? '0 4px 15px rgba(0,123,255,0.2), 0 2px 8px rgba(0,123,255,0.1)'
-                        : '0 1px 4px rgba(0,0,0,0.08)',
+                      boxShadow: '0 1px 4px rgba(0,0,0,0.08)',
                       position: 'relative',
                       overflow: 'hidden'
                     }}
@@ -213,7 +205,7 @@ export const ProductSelector: React.FC<ProductSelectorProps> = ({
           alignItems: 'center'
         }}>
           <div style={{ color: '#666', fontSize: '12px' }}>
-            已选择 {selectedProducts.size} / {maxSelection} 个产品
+            已选择 {selectedProducts.size} 个产品
           </div>
           <div>
             <button
@@ -236,7 +228,7 @@ export const ProductSelector: React.FC<ProductSelectorProps> = ({
               disabled={selectedProducts.size === 0}
               style={{
                 padding: '6px 12px',
-                background: selectedProducts.size === 0 ? '#ccc' : '#007bff',
+                background: selectedProducts.size === 0 ? '#ccc' : '#5DADE2',
                 color: 'white',
                 border: 'none',
                 borderRadius: '4px',

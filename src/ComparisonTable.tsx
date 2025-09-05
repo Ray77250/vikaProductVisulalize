@@ -1,11 +1,11 @@
-import React, { useMemo, useCallback } from 'react';
+import React, { useMemo, useCallback, useEffect, useState } from 'react';
 import { useActiveViewId, useFields, useRecordsAll } from '@apitable/widget-sdk';
 
 interface ComparisonTableProps {
   selectedProductIds: string[];
   onRemoveProduct: (productId: string) => void;
   showDifferencesOnly?: boolean;
-  selectedFieldId?: string | null;
+  onDifferenceCountChange?: (count: number) => void;
 }
 
 // ComparisonTable 组件 - 产品对比表格
@@ -13,22 +13,37 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
   selectedProductIds,
   onRemoveProduct,
   showDifferencesOnly = false,
-  selectedFieldId
+  onDifferenceCountChange
 }) => {
   const activeViewId = useActiveViewId();
   const fields = useFields(activeViewId);
   const records = useRecordsAll();
 
-  // 获取产品显示标题
-  const getProductDisplayTitle = useCallback((record: any) => {
-    if (selectedFieldId) {
-      const field = fields.find(f => f.id === selectedFieldId);
-      if (field) {
-        return record.getCellValueString(selectedFieldId) || '未命名产品';
+  // 分组展开状态管理
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
+
+  // 切换分组展开状态
+  const toggleGroupExpansion = useCallback((category: string) => {
+    setExpandedGroups(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(category)) {
+        newSet.delete(category);
+      } else {
+        newSet.add(category);
       }
+      return newSet;
+    });
+  }, []);
+
+  // 获取产品显示标题 - 使用第二列字段
+  const getProductDisplayTitle = useCallback((record: any) => {
+    // 使用第二列字段（索引为1）
+    if (fields.length > 1) {
+      const secondField = fields[1];
+      return record.getCellValueString(secondField.id) || '未命名产品';
     }
     return record.title || '未命名产品';
-  }, [selectedFieldId, fields]);
+  }, [fields]);
 
   // 获取选中的产品数据
   const selectedProductData = useMemo(() => {
@@ -53,57 +68,32 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
 
   // 按分类分组属性
   const groupedAttributes = useMemo(() => {
-    const groups: { [key: string]: { category: string; attributes: string[]; description: string } } = {};
-
+    const groups: { [key: string]: { category: string; attributes: string[]; displayCount: number } } = {};
     fields.forEach(field => {
-      let category = '其他属性';
-
-      // 优先使用字段描述进行分组
-      if (field.description && field.description.trim()) {
-        // 使用描述内容作为分组的唯一标识
-        const descKey = field.description.trim();
-
+      // 优先使用字段描述进行分组，如果没有描述则使用"其他属性"
+      const descKey = (field.description && field.description.trim()) ? field.description.trim() : '其他属性';
         // 如果还没有这个描述的分组，就创建一个新分组
         if (!groups[descKey]) {
-          // 尝试从描述中提取更简洁的分组名
           let shortName = descKey;
-          // 如果描述太长，使用前20个字符作为分组名
-          if (descKey.length > 20) {
-            shortName = descKey.substring(0, 20) + '...';
+          if (descKey.length > 10) {
+            shortName = descKey.substring(0, 10) + '...';
           }
-          // 检查描述中是否包含分组标记
-          const bracketMatch = descKey.match(/【([^】]+)】|\[([^\]]+)\]/);
-          if (bracketMatch) {
-            shortName = bracketMatch[1] || bracketMatch[2];
-          }
-
           groups[descKey] = {
             category: shortName,
             attributes: [],
-            description: descKey
+            displayCount: 0
           };
         }
         groups[descKey].attributes.push(field.name);
-      } else {
-        // 如果没有描述，回退到原来的字段名分组方式
-        const bracketMatch = field.name.match(/【([^】]+)】/);
-        if (bracketMatch) {
-          category = bracketMatch[1];
-        }
-
-        const descKey = `no_desc_${category}`;
-        if (!groups[descKey]) {
-          groups[descKey] = {
-            category: category,
-            attributes: [],
-            description: '无描述的字段'
-          };
-        }
-        groups[descKey].attributes.push(field.name);
-      }
     });
 
-    return Object.values(groups);
+    // 对分组进行排序，将"其他属性"分组排在最后
+    const groupValues = Object.values(groups);
+    return groupValues.sort((a, b) => {
+      if (a.category === '其他属性') return 1;
+      if (b.category === '其他属性') return -1;
+      return 0;
+    });
   }, [fields]);
 
   // 检查属性是否有差异
@@ -112,11 +102,65 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
     return new Set(values).size > 1;
   }, [selectedProductData]);
 
+  // 计算每个分组实际显示的属性数量（考虑差异筛选）
+  const groupedAttributesWithDisplayCount = useMemo(() => {
+    return groupedAttributes.map(group => {
+      let displayCount = 0;
+      group.attributes.forEach(attributeName => {
+        const hasDiff = hasDifferences(attributeName);
+        if (!showDifferencesOnly || hasDiff) {
+          displayCount++;
+        }
+      });
+      return {
+        ...group,
+        displayCount
+      };
+    });
+  }, [groupedAttributes, hasDifferences, showDifferencesOnly]);
+
+  // 初始化分组展开状态 - 默认全部展开
+  useEffect(() => {
+    setExpandedGroups(prev => {
+      const newSet = new Set(prev);
+      groupedAttributes.forEach(group => newSet.add(group.category));
+      return newSet;
+    });
+  }, [groupedAttributesWithDisplayCount]);
+
+  const differenceCount = useMemo(() => {
+    let count = 0;
+    fields.forEach(field => {
+      if (hasDifferences(field.name)) {
+        count++;
+      }
+    });
+    return count;
+  }, [fields, hasDifferences]);
+
+  // 当差异数量发生变化时，调用回调函数
+  useEffect(() => {
+    if (onDifferenceCountChange) {
+      onDifferenceCountChange(differenceCount);
+    }
+  }, [differenceCount, onDifferenceCountChange]);
+
+  // 计算是否需要居中显示（如果没有超出屏幕宽度就居中）
+  const shouldCenterCards = useMemo(() => {
+    if (typeof window === 'undefined') return false;
+
+    const cardWidth = 300; 
+    const gap = 20; 
+    const padding = 40; 
+    const totalWidth = selectedProductData.length * cardWidth + (selectedProductData.length - 1) * gap + padding;
+
+    return totalWidth <= window.innerWidth;
+  }, [selectedProductData.length]);
+
   // 处理包含逗号的数据，自动换行显示
   const formatCellValue = useCallback((value: string) => {
     if (!value || value === '—') return value;
 
-    // 检查是否包含逗号，如果有则按逗号分割并换行显示
     if (value.includes(',')) {
       const items = value.split(',').map(item => item.trim()).filter(item => item.length > 0);
       return items.map((item, index) => (
@@ -157,13 +201,19 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
 
       {/* 产品卡片网格 */}
       <div style={{
-        display: 'grid',
-        gridTemplateColumns: `repeat(auto-fit, 300px)`,
+        display: 'flex',
         gap: '20px',
         marginBottom: '20px',
-        justifyContent: 'center',
         width: '100%',
-        minHeight: 'fit-content'
+        minHeight: 'fit-content',
+        overflowX: 'auto',
+        paddingBottom: '10px',
+        paddingLeft: '20px',
+        paddingRight: '20px',
+        WebkitOverflowScrolling: 'touch',
+        scrollbarWidth: 'thin',
+        scrollbarColor: '#c1c1c1 transparent',
+        justifyContent: shouldCenterCards ? 'center' : 'flex-start'
       }}>
         {selectedProductData.map((product, index) => (
           <div key={product.id} style={{
@@ -171,22 +221,22 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
             borderRadius: '16px',
             boxShadow: '0 8px 32px rgba(0,0,0,0.1)',
             border: '1px solid #e9ecef',
-            overflow: 'hidden',
+            overflow: 'visible',
             transition: 'transform 0.3s ease, box-shadow 0.3s ease',
             cursor: 'pointer',
             height: 'fit-content',
-            maxHeight: '480px'
+            width: '300px',
+            flexShrink: 0
           }}
           >
-            {/* 产品卡片头部 - 固定区域 */}
+            {/* 产品卡片头部 */}
             <div style={{
-              position: 'sticky',
-              top: '0',
-              zIndex: 10,
               background: '#5DADE2',
               padding: '16px',
               color: 'white',
-              textAlign: 'center'
+              textAlign: 'center',
+              position: 'relative',
+              borderRadius: '16px 16px 0 0'
             }}>
               <div style={{
                 fontSize: '18px',
@@ -198,19 +248,21 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
                 onClick={() => onRemoveProduct(product.id)}
                 style={{
                   position: 'absolute',
-                  top: '8px',
-                  right: '8px',
-                  background: 'rgba(255,255,255,0.2)',
-                  color: 'white',
+                  top: '-2px',
+                  right: '-2px',
+                  color: '#8B4F5D',
                   border: 'none',
                   borderRadius: '50%',
-                  width: '24px',
-                  height: '24px',
+                  width: '20px',
+                  height: '20px',
                   cursor: 'pointer',
-                  fontSize: '14px',
+                  fontSize: '16px',
+                  fontWeight: 'bold',
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'center'
+                  justifyContent: 'center',
+                  background: 'rgba(251, 233, 244, 0.8)',
+                  zIndex: 10
                 }}
                 title="移除产品"
               >
@@ -218,41 +270,61 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
               </button>
             </div>
 
-            {/* 产品属性内容 - 可滚动区域 */}
+            {/* 产品属性内容 */}
             <div style={{
-              maxHeight: '400px',
-              overflowY: 'auto',
               padding: '0',
-              WebkitOverflowScrolling: 'touch',
-              scrollbarWidth: 'thin',
-              scrollbarColor: '#c1c1c1 transparent',
-              width: '100%'
+              width: '100%',
             }}>
-              {groupedAttributes.map(group => (
-                <div key={group.category} style={{
-                  borderBottom: '1px solid #f0f0f0'
-                }}>
-                  {/* 分组标题 */}
-                  <div style={{
-                    background: '#f8f9fa',
-                    padding: '12px 16px',
-                    borderBottom: '1px solid #dee2e6',
-                    textAlign: 'center',
-                    width: '100%'
+              {groupedAttributesWithDisplayCount.map(group => {
+                const isExpanded = expandedGroups.has(group.category);
+                return (
+                  <div key={group.category} style={{
+                    borderBottom: '1px solid #f0f0f0'
                   }}>
-                    <div style={{
-                      fontWeight: '600',
-                      color: '#495057',
-                      fontSize: '14px'
-                    }}>
-                      {group.category}
-                    </div>
-                  </div>
+                    {/* 分组标题 - 可点击展开/收起 */}
+                    <button
+                      onClick={() => toggleGroupExpansion(group.category)}
+                      style={{
+                        background: '#f8f9fa',
+                        padding: '12px 16px',
+                        border: 'none',
+                        borderBottom: '2px solid #5DADE2',
+                        width: '100%',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        transition: 'background 0.2s ease'
+                      }}
+                      onMouseEnter={(e) => e.currentTarget.style.background = '#e9ecef'}
+                      onMouseLeave={(e) => e.currentTarget.style.background = '#f8f9fa'}
+                    >
+                      <div style={{
+                        fontWeight: '600',
+                        color: '#495057',
+                        fontSize: '14px',
+                        marginRight: '8px'
+                      }}>
+                        {group.category}({group.displayCount})
+                      </div>
+                      <div style={{
+                        fontSize: '10px',
+                        color: '#6c757d',
+                        transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
+                        transition: 'transform 0.3s ease',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center'
+                      }}>
+                        ▼
+                      </div>
+                    </button>
 
-                  {/* 属性列表 */}
-                  <div style={{
-                    padding: '0'
-                  }}>
+                    {/* 属性列表 - 根据展开状态显示 */}
+                    {isExpanded && (
+                      <div style={{
+                        padding: '0'
+                      }}>
                     {group.attributes.map(attributeName => {
                       const hasDiff = hasDifferences(attributeName);
                       if (showDifferencesOnly && !hasDiff) return null;
@@ -260,19 +332,16 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
                       return (
                         <div key={attributeName} style={{
                           display: 'flex',
-                          borderBottom: '1px solid #f8f9fa',
-                          background: hasDiff ? '#fff3cd' : 'white',
+                          background: hasDiff ? '#fff3cd' : '#f8f9fa',
                           transition: 'background 0.2s ease'
                         }}>
                           {/* 属性名称 */}
                           <div style={{
                             flex: '0 40%',
                             padding: '12px 16px',
-                            background: '#f8f9fa',
                             fontWeight: '600',
                             color: '#495057',
                             fontSize: '13px',
-                            borderRight: '1px solid #e9ecef',
                             display: 'flex',
                             alignItems: 'center'
                           }}>
@@ -295,9 +364,11 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
                         </div>
                       );
                     })}
+                      </div>
+                    )}
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         ))}
