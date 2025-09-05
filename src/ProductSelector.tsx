@@ -7,7 +7,7 @@ interface ProductSelectorProps {
   onSelect: (productIds: string[]) => void;
 }
 
-// ProductSelector 组件 - 产品选择弹窗
+// 产品选择弹窗
 export const ProductSelector: React.FC<ProductSelectorProps> = ({
   visible,
   onVisibleChange,
@@ -19,7 +19,7 @@ export const ProductSelector: React.FC<ProductSelectorProps> = ({
   const activeViewId = useActiveViewId();
   const fields = useFields(activeViewId);
 
-  // 获取产品显示名称 - 使用第二列字段
+  // 获取产品显示名称
   const getProductDisplayName = useCallback((record: any) => {
     if (fields.length > 1) {
       const secondField = fields[1];

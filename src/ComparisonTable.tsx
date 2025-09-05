@@ -8,7 +8,7 @@ interface ComparisonTableProps {
   onDifferenceCountChange?: (count: number) => void;
 }
 
-// ComparisonTable 组件 - 产品对比表格
+//产品对比表格
 export const ComparisonTable: React.FC<ComparisonTableProps> = ({
   selectedProductIds,
   onRemoveProduct,
@@ -37,7 +37,6 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
 
   // 获取产品显示标题 - 使用第二列字段
   const getProductDisplayTitle = useCallback((record: any) => {
-    // 使用第二列字段（索引为1）
     if (fields.length > 1) {
       const secondField = fields[1];
       return record.getCellValueString(secondField.id) || '未命名产品';
@@ -320,7 +319,7 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
                       </div>
                     </button>
 
-                    {/* 属性列表 - 根据展开状态显示 */}
+                    {/* 属性列表 */}
                     {isExpanded && (
                       <div style={{
                         padding: '0'
