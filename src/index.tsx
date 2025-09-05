@@ -26,7 +26,6 @@ export const ProductCompare: React.FC = () => {
   return (
     <div style={{
       padding: '12px',
-      fontFamily: 'Arial, sans-serif',
       background: '#f8f9fa',
       height: '100%',
       overflow: 'hidden',
