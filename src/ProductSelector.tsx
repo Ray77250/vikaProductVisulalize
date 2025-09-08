@@ -1,23 +1,34 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { useRecordsAll, useFields, useActiveViewId } from '@apitable/widget-sdk';
 
 interface ProdSelectorProps {
   visible: boolean;
   onVisibleChange: (visible: boolean) => void;
   onSelect: (productIds: string[]) => void;
+  preSelectedIds?: string[];
 }
 
 // 产品选择弹窗
 export const ProductSelector: React.FC<ProdSelectorProps> = ({
   visible,
   onVisibleChange,
-  onSelect
+  onSelect,
+  preSelectedIds = []
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedProds, setSelectedProds] = useState<Set<string>>(new Set());
+  const [isSearchHovered, setIsSearchHovered] = useState(false);
+  const [hoveredProductId, setHoveredProductId] = useState<string | null>(null);
   const records = useRecordsAll();
   const activeViewId = useActiveViewId();
   const fields = useFields(activeViewId);
+
+  // 当弹窗打开时，初始化已选择的产品
+  useEffect(() => {
+    if (visible && preSelectedIds.length > 0) {
+      setSelectedProds(new Set(preSelectedIds));
+    }
+  }, [visible, preSelectedIds]);
 
   // 获取产品显示名称
   const getProdName = useCallback((record: any) => {
@@ -56,6 +67,12 @@ export const ProductSelector: React.FC<ProdSelectorProps> = ({
     setSearchTerm('');
   }, [selectedProds, onSelect, onVisibleChange]);
 
+  const handleCancel = useCallback(() => {
+    onVisibleChange(false);
+    setSelectedProds(new Set());
+    setSearchTerm('');
+  }, [onVisibleChange]);
+
   if (!visible) return null;
 
   return (
@@ -90,13 +107,29 @@ export const ProductSelector: React.FC<ProdSelectorProps> = ({
         }}>
           <h2 style={{ margin: 0, color: '#333', fontSize: '16px' }}>选择产品进行对比</h2>
           <button
-            onClick={() => onVisibleChange(false)}
+            onClick={handleCancel}
             style={{
-              background: 'none',
-              border: 'none',
+              background: 'rgba(102, 126, 234, 0.1)',
+              border: '1px solid rgba(102, 126, 234, 0.2)',
               fontSize: '18px',
               cursor: 'pointer',
-              color: '#666'
+              color: '#667eea',
+              outline: 'none',
+              width: '32px',
+              height: '32px',
+              borderRadius: '50%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = 'rgba(102, 126, 234, 0.2)';
+              e.currentTarget.style.color = '#4f46e5';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'rgba(102, 126, 234, 0.1)';
+              e.currentTarget.style.color = '#667eea';
             }}
           >
             ×
@@ -110,12 +143,16 @@ export const ProductSelector: React.FC<ProdSelectorProps> = ({
             placeholder={`搜索${fields.length > 1 ? fields[1].name : '产品名称'}`}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
+            onMouseEnter={() => setIsSearchHovered(true)}
+            onMouseLeave={() => setIsSearchHovered(false)}
             style={{
               width: '100%',
               padding: '8px',
-              border: '2px solid #e0e0e0',
+              border: `2px solid ${isSearchHovered ? '#667eea' : '#e0e0e0'}`,
               borderRadius: '6px',
-              fontSize: '14px'
+              fontSize: '14px',
+              outline: 'none',
+              transition: 'border-color 0.2s ease'
             }}
           />
         </div>
@@ -161,28 +198,30 @@ export const ProductSelector: React.FC<ProdSelectorProps> = ({
               {filteredProds.map(record => {
                 const productId = record.id;
                 const isSelected = selectedProds.has(productId);
+                const isHovered = hoveredProductId === productId;
 
                 return (
                   <div
                     key={productId}
                     onClick={() => toggleProd(productId)}
+                    onMouseEnter={() => setHoveredProductId(productId)}
+                    onMouseLeave={() => setHoveredProductId(null)}
                     style={{
-                      border: '2px solid #5DADE2',
+                      border: (isSelected || isHovered) ? '2px solid #667eea' : '2px solid transparent',
                       borderRadius: '8px',
-                      padding: '12px',
+                      padding: '10px',
                       cursor: 'pointer',
-                      background: isSelected ? 'linear-gradient(135deg, #f0f8ff 0%, #e6f3ff 100%)' : 'white',
+                      background: isSelected ? 'linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%)' : (isHovered ? '#f8f9fa' : 'white'),
                       transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                       transform: isSelected ? 'scale(1.02)' : 'scale(1)',
                       marginTop: '5px',
-                      boxShadow: '0 1px 4px rgba(0,0,0,0.08)',
+                      boxShadow: isSelected ? '0 4px 12px rgba(102, 126, 234, 0.3), 0 2px 6px rgba(102, 126, 234, 0.2)' : '0 1px 4px rgba(0,0,0,0.08)',
                       position: 'relative',
                       overflow: 'hidden'
                     }}
                   >
 
                     <h3 style={{
-                      margin: '0 0 4px 0',
                       fontSize: '14px',
                       color: '#333',
                       fontWeight: 'bold'
@@ -209,7 +248,7 @@ export const ProductSelector: React.FC<ProdSelectorProps> = ({
           </div>
           <div>
             <button
-              onClick={() => onVisibleChange(false)}
+              onClick={handleCancel}
               style={{
                 padding: '6px 12px',
                 background: 'white',
@@ -228,7 +267,7 @@ export const ProductSelector: React.FC<ProdSelectorProps> = ({
               disabled={selectedProds.size === 0}
               style={{
                 padding: '6px 12px',
-                background: selectedProds.size === 0 ? '#ccc' : '#5DADE2',
+                background: selectedProds.size === 0 ? '#ccc' : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
                 color: 'white',
                 border: 'none',
                 borderRadius: '4px',

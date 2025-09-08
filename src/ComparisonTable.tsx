@@ -176,9 +176,11 @@ export const CompareTable: React.FC<CompareTableProps> = ({
     return (
       <div style={{
         textAlign: 'center',
-        padding: '40px',
-        color: '#666',
-        fontSize: '16px'
+        padding: '80px 20px',
+        color: '#86868b',
+        fontSize: '16px',
+        fontWeight: '400',
+        lineHeight: '1.5'
       }}>
         请先选择要对比的产品
       </div>
@@ -188,58 +190,52 @@ export const CompareTable: React.FC<CompareTableProps> = ({
   return (
     <div style={{
       width: '100%',
-      padding: '20px 20px 0 20px',
-      background: '#f8f9fa',
+      background: '#fafbfc',
       flex: 1,
-      overflowY: 'auto',
-      overflowX: 'hidden',
+      overflow: 'auto',
       WebkitOverflowScrolling: 'touch',
       scrollbarWidth: 'thin',
       scrollbarColor: '#c1c1c1 transparent'
     }}>
 
-      {/* 产品卡片网格 */}
+      {/* 水平滚动容器 - 包含头部和内容 */}
       <div style={{
-        display: 'flex',
-        gap: '20px',
-        marginBottom: '20px',
-        width: '100%',
-        minHeight: 'fit-content',
-        overflowX: 'auto',
-        paddingBottom: '10px',
-        paddingLeft: '20px',
-        paddingRight: '20px',
-        WebkitOverflowScrolling: 'touch',
-        scrollbarWidth: 'thin',
-        scrollbarColor: '#c1c1c1 transparent',
-        justifyContent: shouldCenter ? 'center' : 'flex-start'
+        minWidth: '100%',
+        paddingBottom: '20px'
       }}>
-        {selectedData.map((product, index) => (
-          <div key={product.id} style={{
-            background: 'white',
-            borderRadius: '16px',
-            boxShadow: '0 8px 32px rgba(0,0,0,0.1)',
-            border: '1px solid #e9ecef',
-            overflow: 'visible',
-            transition: 'transform 0.3s ease, box-shadow 0.3s ease',
-            cursor: 'pointer',
-            height: 'fit-content',
-            width: '300px',
-            flexShrink: 0
-          }}
-          >
-            {/* 产品卡片头部 */}
-            <div style={{
-              background: '#5DADE2',
-              padding: '16px',
+
+        {/* 产品头部区域 - 垂直固定，水平跟随 */}
+        <div style={{
+          display: 'flex',
+          gap: '20px',
+          width: 'fit-content',
+          minWidth: '100%',
+          padding: '20px 20px 0 20px',
+          justifyContent: shouldCenter ? 'center' : 'flex-start',
+          position: 'sticky',
+          top: '0px',
+          zIndex: 100,
+          background: '#fafbfc'
+        }}>
+          {selectedData.map((product, index) => (
+            <div key={`header-${product.id}`} style={{
+              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+              padding: '20px',
               color: 'white',
               textAlign: 'center',
+              borderRadius: '16px 16px 0 0',
+              width: '300px',
+              flexShrink: 0,
               position: 'relative',
-              borderRadius: '16px 16px 0 0'
+              boxShadow: '0 4px 12px rgba(102, 126, 234, 0.3), 0 2px 6px rgba(118, 75, 162, 0.2)',
+              border: '1px solid rgba(255, 255, 255, 0.2)',
+              borderBottom: '1px solid rgba(0, 0, 0, 0.1)'
             }}>
               <div style={{
-                fontSize: '18px',
-                fontWeight: '600'
+                fontSize: '15px',
+                fontWeight: '600',
+                letterSpacing: '-0.022em',
+                lineHeight: '1.2'
               }}>
                 {product.displayTitle}
               </div>
@@ -247,151 +243,203 @@ export const CompareTable: React.FC<CompareTableProps> = ({
                 onClick={() => onRemoveProduct(product.id)}
                 style={{
                   position: 'absolute',
-                  top: '-2px',
-                  right: '-2px',
-                  color: '#8B4F5D',
+                  top: '5px',
+                  right: '5px',
+                  color: 'white',
                   border: 'none',
                   borderRadius: '50%',
                   width: '20px',
                   height: '20px',
                   cursor: 'pointer',
-                  fontSize: '16px',
-                  fontWeight: 'bold',
+                  fontSize: '18px',
+                  fontWeight: '400',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  background: 'rgba(251, 233, 244, 0.8)',
-                  zIndex: 10
+                  background: 'rgba(255, 255, 255, 0.2)',
+                  backdropFilter: 'blur(10px)',
+                  zIndex: 10,
+                  transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                  boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.background = 'rgba(239, 68, 68, 0.9)';
+                  e.currentTarget.style.boxShadow = '0 4px 12px rgba(239, 68, 68, 0.4)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.background = 'rgba(255, 255, 255, 0.2)';
+                  e.currentTarget.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.1)';
                 }}
                 title="移除产品"
               >
                 ×
               </button>
             </div>
-
-            {/* 产品属性内容 */}
-            <div style={{
-              padding: '0',
-              width: '100%',
-            }}>
-              {dispGroups.map(group => {
-                const isExpanded = expandedGroups.has(group.category);
-                return (
-                  <div key={group.category} style={{
-                    borderBottom: '1px solid #f0f0f0'
-                  }}>
-                    {/* 分组标题 */}
-                    <button
-                      onClick={() => toggleGroup(group.category)}
-                      style={{
-                        background: '#f8f9fa',
-                        padding: '12px 16px',
-                        border: 'none',
-                        borderBottom: '2px solid #5DADE2',
-                        width: '100%',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        transition: 'background 0.2s ease'
-                      }}
-                      onMouseEnter={(e) => e.currentTarget.style.background = '#e9ecef'}
-                      onMouseLeave={(e) => e.currentTarget.style.background = '#f8f9fa'}
-                    >
-                      <div style={{
-                        fontWeight: '600',
-                        color: '#495057',
-                        fontSize: '14px',
-                        marginRight: '8px'
-                      }}>
-                        {group.category}({group.displayCount})
-                      </div>
-                      <div style={{
-                        fontSize: '10px',
-                        color: '#6c757d',
-                        transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
-                        transition: 'transform 0.3s ease',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center'
-                      }}>
-                        ▼
-                      </div>
-                    </button>
-
-                    {/* 属性列表 */}
-                    {isExpanded && (
-                      <div style={{
-                        padding: '0'
-                      }}>
-                    {group.attributes.map(attributeName => {
-                      const hasDiff = hasDiffs(attributeName);
-                      if (showDiff && !hasDiff) return null;
-
-                      return (
-                        <div key={attributeName} style={{
-                          display: 'flex',
-                          background: hasDiff ? '#fff3cd' : '#f8f9fa',
-                          transition: 'background 0.2s ease'
-                        }}>
-                          {/* 属性名称 */}
-                          <div style={{
-                            flex: '0 40%',
-                            padding: '12px 16px',
-                            fontWeight: '600',
-                            color: '#495057',
-                            fontSize: '13px',
-                            display: 'flex',
-                            alignItems: 'center'
-                          }}>
-                            {attributeName}
-                          </div>
-
-                          {/* 属性值 */}
-                          <div style={{
-                            flex: '1',
-                            padding: '12px 16px',
-                            fontSize: '13px',
-                            color: hasDiff ? '#856404' : '#212529',
-                            fontWeight: hasDiff ? '600' : '400',
-                            textAlign: 'center',
-                            wordBreak: 'break-word',
-                            lineHeight: '1.4'
-                          }}>
-                            {formatValue(product[`${attributeName}_string`] || '—')}
-                          </div>
-                        </div>
-                      );
-                    })}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* 差异提示 */}
-      {showDiff && (
-        <div style={{
-          background: 'white',
-          borderRadius: '8px',
-          padding: '12px 16px',
-          border: '1px solid #dee2e6',
-          textAlign: 'center',
-          color: '#6c757d',
-          marginTop: '16px'
-        }}>
-          <div style={{
-            fontSize: '14px',
-            fontWeight: '500'
-          }}>
-            仅显示差异
-          </div>
+          ))}
         </div>
-      )}
+
+        {/* 产品内容网格 */}
+        <div style={{
+          display: 'flex',
+          gap: '20px',
+          width: 'fit-content',
+          minWidth: '100%',
+          padding: '0 20px 20px 20px',
+          justifyContent: shouldCenter ? 'center' : 'flex-start'
+        }}>
+          {selectedData.map((product, index) => (
+            <div key={product.id} style={{
+              background: '#ffffff',
+              borderRadius: '0 0 16px 16px',
+              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04)',
+              border: '1px solid #f0f0f0',
+              borderTop: '1px solid #e0e0e0',
+              overflow: 'visible',
+              cursor: 'pointer',
+              height: 'fit-content',
+              width: '300px',
+              flexShrink: 0,
+              transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.transform = 'translateY(-2px)';
+              e.currentTarget.style.boxShadow = '0 8px 25px rgba(0, 0, 0, 0.12), 0 4px 12px rgba(0, 0, 0, 0.08)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.transform = 'translateY(0)';
+              e.currentTarget.style.boxShadow = '0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04)';
+            }}
+            >
+              {/* 产品属性内容 */}
+              <div style={{
+                padding: '0',
+                width: '100%',
+              }}>
+                {dispGroups.map(group => {
+                  const isExpanded = expandedGroups.has(group.category);
+                  return (
+                    <div key={group.category} style={{
+                      borderBottom: '1px solid #f0f0f0'
+                    }}>
+                      {/* 分组标题 */}
+                      <button
+                        onClick={() => toggleGroup(group.category)}
+                        style={{
+                          background: '#fafbfc',
+                          padding: '20px 24px',
+                          border: 'none',
+                          borderBottom: '1px solid #f0f0f0',
+                          width: '100%',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)'
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.backgroundColor = '#f8fafc';
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.backgroundColor = '#fafbfc';
+                        }}
+                      >
+                        <div style={{
+                          fontWeight: '600',
+                          color: '#1d1d1f',
+                          fontSize: '15px',
+                          marginRight: '12px',
+                          letterSpacing: '-0.025em'
+                        }}>
+                          {group.category}
+                          <span style={{
+                            color: '#86868b',
+                            fontWeight: '400',
+                            marginLeft: '6px'
+                          }}>
+                            {group.displayCount}
+                          </span>
+                        </div>
+                        <div style={{
+                          fontSize: '14px',
+                          color: '#86868b',
+                          transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
+                          transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          width: '24px',
+                          height: '24px',
+                          borderRadius: '6px',
+                          background: 'rgba(0, 0, 0, 0.02)'
+                        }}>
+                          ⌃
+                        </div>
+                      </button>
+
+                      {/* 属性列表 */}
+                      {isExpanded && (
+                        <div style={{
+                          padding: '0'
+                        }}>
+                      {group.attributes.map(attributeName => {
+                        const hasDiff = hasDiffs(attributeName);
+                        if (showDiff && !hasDiff) return null;
+
+                        return (
+                          <div key={attributeName} style={{
+                            display: 'flex',
+                            background: hasDiff ? '#fffbeb' : '#ffffff',
+                            borderBottom: '1px solid #f7f8f9',
+                            padding: '2px 0',
+                            transition: 'all 0.15s ease'
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.backgroundColor = hasDiff ? '#fef3c7' : '#fafbfc';
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.backgroundColor = hasDiff ? '#fffbeb' : '#ffffff';
+                          }}>
+                            {/* 属性名称 */}
+                            <div style={{
+                              flex: '0 40%',
+                              padding: '12px 20px',
+                              fontWeight: '500',
+                              color: '#1d1d1f',
+                              fontSize: '14px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              letterSpacing: '-0.025em'
+                            }}>
+                              {attributeName}
+                            </div>
+
+                            {/* 属性值 */}
+                            <div style={{
+                              flex: '1',
+                              padding: '12px 20px',
+                              fontSize: '14px',
+                              color: hasDiff ? '#d97706' : '#424245',
+                              fontWeight: '400',
+                              textAlign: 'center',
+                              wordBreak: 'break-word',
+                              lineHeight: '1.4'
+                            }}>
+                              {formatValue(product[`${attributeName}_string`] || '—')}
+                            </div>
+                          </div>
+                        );
+                      })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+
+      </div>
     </div>
   );
 };

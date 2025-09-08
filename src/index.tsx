@@ -25,20 +25,21 @@ export const ProductCompare: React.FC = () => {
 
   return (
     <div style={{
-      padding: '12px',
-      background: '#f8f9fa',
+      padding: '24px',
+      background: '#fafbfc',
       height: '100%',
       overflow: 'hidden',
       display: 'flex',
       flexDirection: 'column'
     }}>
       {/* 头部控制栏 */}
-      <div style={{ 
-        background: '#f8f9fa',
-        padding: '12px',
-        borderRadius: '8px',
-        marginBottom: '12px',
-        boxShadow: '0 1px 4px rgba(0,0,0,0.08)'
+      <div style={{
+        background: '#ffffff',
+        padding: '24px',
+        borderRadius: '16px',
+        marginBottom: '24px',
+        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.04)',
+        border: '1px solid #f0f0f0'
       }}>
         <div style={{
           display: 'flex',
@@ -54,15 +55,26 @@ export const ProductCompare: React.FC = () => {
             <button
               onClick={() => setSelectorShown(true)}
               style={{
-                padding: '6px 12px',
-                background: '#5DADE2',
+                padding: '12px 24px',
+                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
                 marginLeft: '30px',
                 color: 'white',
                 border: 'none',
-                borderRadius: '40px',
-                fontSize: '16px',
+                borderRadius: '12px',
+                fontSize: '15px',
                 fontWeight: '600',
                 cursor: 'pointer',
+                letterSpacing: '-0.025em',
+                transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                boxShadow: '0 2px 8px rgba(102, 126, 234, 0.3)'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.transform = 'translateY(-2px)';
+                e.currentTarget.style.boxShadow = '0 8px 24px rgba(102, 126, 234, 0.4)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.transform = 'translateY(0)';
+                e.currentTarget.style.boxShadow = '0 2px 8px rgba(102, 126, 234, 0.3)';
               }}
             >
               选择产品对比 ({selectedIds.length})
@@ -79,38 +91,52 @@ export const ProductCompare: React.FC = () => {
         }}>
           <div style={{
             fontSize: '14px',
-            color: 'rgb(108, 72, 135)',
-            background: '#F0F0FF',
-            padding: '6px 12px',
-            borderRadius: '20px',
-            fontWeight: '600',
-            display: 'inline-block'
+            color: '#007AFF',
+            background: '#f0f9ff',
+            padding: '10px 18px',
+            borderRadius: '24px',
+            fontWeight: '500',
+            display: 'inline-block',
+            border: '1px solid #dbeafe',
+            letterSpacing: '-0.025em'
           }}>
             已选择 {selectedIds.length} 个产品，共 {differenceCount} 个差异属性
           </div>
           <label style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              fontSize: '14px',
-              fontWeight: '600',
-              color: 'rgb(108, 72, 135)',
-              background: '#F0F0FF',
-              padding: '6px 12px',
-              borderRadius: '20px',
-              cursor: 'pointer'
-            }}>
-              <input
-                type="checkbox"
-                checked={showDiff}
-                onChange={(e) => setShowDiff(e.target.checked)}
-                style={{
-                  width: '15px',
-                  height: '15px',
-                }}
-              />
-              只显示有差异的属性
-            </label>
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px',
+            fontSize: '14px',
+            fontWeight: '500',
+            color: '#d97706',
+            background: '#fef3c7',
+            padding: '10px 18px',
+            borderRadius: '24px',
+            cursor: 'pointer',
+            border: '1px solid #fde68a',
+            transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)'
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.backgroundColor = '#fde68a';
+            e.currentTarget.style.transform = 'translateY(-1px)';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.backgroundColor = '#fef3c7';
+            e.currentTarget.style.transform = 'translateY(0)';
+          }}>
+            <input
+              type="checkbox"
+              checked={showDiff}
+              onChange={(e) => setShowDiff(e.target.checked)}
+              style={{
+                width: '16px',
+                height: '16px',
+                accentColor: '#d97706',
+                cursor: 'pointer'
+              }}
+            />
+            只显示有差异的属性
+          </label>
         </div>
       </div>
 
@@ -127,6 +153,7 @@ export const ProductCompare: React.FC = () => {
         visible={selectorShown}
         onVisibleChange={setSelectorShown}
         onSelect={onProductSelect}
+        preSelectedIds={selectedIds}
       />
 
       {/* 设置组件 */}
