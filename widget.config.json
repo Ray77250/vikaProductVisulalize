@@ -3,15 +3,15 @@
   "spaceId": "spcMV6ybblVim",
   "entry": "./src/index.tsx",
   "name": {
-    "zh-CN": "ProductComparison",
-    "en-US": "ProductComparison"
+    "zh-CN": "产品功能对比",
+    "en-US": "Product Function Comparison"
   },
   "icon": "./package_icon.png",
   "cover": "./cover.png",
   "authorIcon": "./author_icon.png",
   "description": {
-    "zh-CN": "Product Comparison",
-    "en-US": "Product Comparison"
+    "zh-CN": "产品功能对比",
+    "en-US": "Product Function Comparison"
   },
   "sandbox": true
 }

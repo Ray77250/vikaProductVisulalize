@@ -1,3 +1,7 @@
 # Developer template widget
 
-A `hello world` applet template for `typescript`.
+### 发布脚本
+
+```bash
+npm run release
+```
