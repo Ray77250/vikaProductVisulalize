@@ -38,9 +38,10 @@ export const CompareTable: React.FC<CompareTableProps> = ({
 
   // 获取产品显示标题
   const getTitle = useCallback((record: any) => {
+    // 使用第二个字段作为标题
     if (fields.length > 1) {
-      const secondField = fields[1];
-      return record.getCellValueString(secondField.id) || '未命名产品';
+      const secondFieldValue = record.getCellValueString(fields[1].id);
+      return secondFieldValue || '未命名产品';
     }
     return record.title || '未命名产品';
   }, [fields]);

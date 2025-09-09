@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
-import { useRecordsAll, useFields, useActiveViewId } from '@apitable/widget-sdk';
+import { useRecordsAll, useFields, useDatasheet, useViewIds } from '@apitable/widget-sdk';
 
 interface ProdSelectorProps {
   visible: boolean;
@@ -19,8 +19,10 @@ export const ProductSelector: React.FC<ProdSelectorProps> = ({
   const [selectedProds, setSelectedProds] = useState<Set<string>>(new Set());
   const [isSearchHovered, setIsSearchHovered] = useState(false);
   const [hoveredProductId, setHoveredProductId] = useState<string | null>(null);
+  const datasheet = useDatasheet();
+  const viewsData = useViewIds(datasheet);
+  const activeViewId = viewsData[0];
   const records = useRecordsAll();
-  const activeViewId = useActiveViewId();
   const fields = useFields(activeViewId);
 
   // 当弹窗打开时，初始化已选择的产品
@@ -32,9 +34,10 @@ export const ProductSelector: React.FC<ProdSelectorProps> = ({
 
   // 获取产品显示名称
   const getProdName = useCallback((record: any) => {
+    // 使用第二个字段作为标题
     if (fields.length > 1) {
-      const secondField = fields[1];
-      return record.getCellValueString(secondField.id) || '未命名产品';
+      const secondFieldValue = record.getCellValueString(fields[1].id);
+      return secondFieldValue || '未命名产品';
     }
     return record.title || '未命名产品';
   }, [fields]);
