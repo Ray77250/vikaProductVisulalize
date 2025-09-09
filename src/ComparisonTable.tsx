@@ -1,5 +1,5 @@
 import React, { useMemo, useCallback, useEffect, useState } from 'react';
-import { useActiveViewId, useFields, useRecordsAll } from '@apitable/widget-sdk';
+import { useDatasheet, useViewIds, useFields, useRecordsAll } from '@apitable/widget-sdk';
 
 interface CompareTableProps {
   selectedProductIds: string[];
@@ -15,10 +15,11 @@ export const CompareTable: React.FC<CompareTableProps> = ({
   showDiff = false,
   onDiffChange
 }) => {
-  const activeViewId = useActiveViewId();
+  const datasheet = useDatasheet();
+  const viewsData = useViewIds(datasheet);
+  const activeViewId = viewsData[0];
   const fields = useFields(activeViewId);
   const records = useRecordsAll();
-
   // 分组展开状态管理
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
 
@@ -71,19 +72,19 @@ export const CompareTable: React.FC<CompareTableProps> = ({
     fields.forEach(field => {
       // 优先使用字段描述进行分组，如果没有描述则使用"其他属性"
       const descKey = (field.description && field.description.trim()) ? field.description.trim() : '其他属性';
-        // 如果还没有这个描述的分组，就创建一个新分组
-        if (!groups[descKey]) {
-          let shortName = descKey;
-          if (descKey.length > 10) {
-            shortName = descKey.substring(0, 10) + '...';
-          }
-          groups[descKey] = {
-            category: shortName,
-            attributes: [],
-            displayCount: 0
-          };
+      // 如果还没有这个描述的分组，就创建一个新分组
+      if (!groups[descKey]) {
+        let shortName = descKey;
+        if (descKey.length > 10) {
+          shortName = descKey.substring(0, 10) + '...';
         }
-        groups[descKey].attributes.push(field.name);
+        groups[descKey] = {
+          category: shortName,
+          attributes: [],
+          displayCount: 0
+        };
+      }
+      groups[descKey].attributes.push(field.name);
     });
 
     // 对分组进行排序，将"其他属性"分组排在最后
@@ -148,9 +149,9 @@ export const CompareTable: React.FC<CompareTableProps> = ({
   const shouldCenter = useMemo(() => {
     if (typeof window === 'undefined') return false;
 
-    const cardWidth = 300; 
-    const gap = 20; 
-    const padding = 40; 
+    const cardWidth = 300;
+    const gap = 20;
+    const padding = 40;
     const totalWidth = selectedData.length * cardWidth + (selectedData.length - 1) * gap + padding;
 
     return totalWidth <= window.innerWidth;
@@ -301,14 +302,14 @@ export const CompareTable: React.FC<CompareTableProps> = ({
               flexShrink: 0,
               transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)'
             }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.transform = 'translateY(-2px)';
-              e.currentTarget.style.boxShadow = '0 8px 25px rgba(0, 0, 0, 0.12), 0 4px 12px rgba(0, 0, 0, 0.08)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.transform = 'translateY(0)';
-              e.currentTarget.style.boxShadow = '0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04)';
-            }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.transform = 'translateY(-2px)';
+                e.currentTarget.style.boxShadow = '0 8px 25px rgba(0, 0, 0, 0.12), 0 4px 12px rgba(0, 0, 0, 0.08)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.transform = 'translateY(0)';
+                e.currentTarget.style.boxShadow = '0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04)';
+              }}
             >
               {/* 产品属性内容 */}
               <div style={{
@@ -381,54 +382,54 @@ export const CompareTable: React.FC<CompareTableProps> = ({
                         <div style={{
                           padding: '0'
                         }}>
-                      {group.attributes.map(attributeName => {
-                        const hasDiff = hasDiffs(attributeName);
-                        if (showDiff && !hasDiff) return null;
+                          {group.attributes.map(attributeName => {
+                            const hasDiff = hasDiffs(attributeName);
+                            if (showDiff && !hasDiff) return null;
 
-                        return (
-                          <div key={attributeName} style={{
-                            display: 'flex',
-                            background: hasDiff ? '#fffbeb' : '#ffffff',
-                            borderBottom: '1px solid #f7f8f9',
-                            padding: '2px 0',
-                            transition: 'all 0.15s ease'
-                          }}
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.backgroundColor = hasDiff ? '#fef3c7' : '#fafbfc';
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.backgroundColor = hasDiff ? '#fffbeb' : '#ffffff';
-                          }}>
-                            {/* 属性名称 */}
-                            <div style={{
-                              flex: '0 40%',
-                              padding: '12px 20px',
-                              fontWeight: '500',
-                              color: '#1d1d1f',
-                              fontSize: '14px',
-                              display: 'flex',
-                              alignItems: 'center',
-                              letterSpacing: '-0.025em'
-                            }}>
-                              {attributeName}
-                            </div>
+                            return (
+                              <div key={attributeName} style={{
+                                display: 'flex',
+                                background: hasDiff ? '#fffbeb' : '#ffffff',
+                                borderBottom: '1px solid #f7f8f9',
+                                padding: '2px 0',
+                                transition: 'all 0.15s ease'
+                              }}
+                                onMouseEnter={(e) => {
+                                  e.currentTarget.style.backgroundColor = hasDiff ? '#fef3c7' : '#fafbfc';
+                                }}
+                                onMouseLeave={(e) => {
+                                  e.currentTarget.style.backgroundColor = hasDiff ? '#fffbeb' : '#ffffff';
+                                }}>
+                                {/* 属性名称 */}
+                                <div style={{
+                                  flex: '0 40%',
+                                  padding: '12px 20px',
+                                  fontWeight: '500',
+                                  color: '#1d1d1f',
+                                  fontSize: '14px',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  letterSpacing: '-0.025em'
+                                }}>
+                                  {attributeName}
+                                </div>
 
-                            {/* 属性值 */}
-                            <div style={{
-                              flex: '1',
-                              padding: '12px 20px',
-                              fontSize: '14px',
-                              color: hasDiff ? '#d97706' : '#424245',
-                              fontWeight: '400',
-                              textAlign: 'center',
-                              wordBreak: 'break-word',
-                              lineHeight: '1.4'
-                            }}>
-                              {formatValue(product[`${attributeName}_string`] || '—')}
-                            </div>
-                          </div>
-                        );
-                      })}
+                                {/* 属性值 */}
+                                <div style={{
+                                  flex: '1',
+                                  padding: '12px 20px',
+                                  fontSize: '14px',
+                                  color: hasDiff ? '#d97706' : '#424245',
+                                  fontWeight: '400',
+                                  textAlign: 'center',
+                                  wordBreak: 'break-word',
+                                  lineHeight: '1.4'
+                                }}>
+                                  {formatValue(product[`${attributeName}_string`] || '—')}
+                                </div>
+                              </div>
+                            );
+                          })}
                         </div>
                       )}
                     </div>
