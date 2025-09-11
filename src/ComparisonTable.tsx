@@ -150,7 +150,7 @@ export const CompareTable: React.FC<CompareTableProps> = ({
   const shouldCenter = useMemo(() => {
     if (typeof window === 'undefined') return false;
 
-    const cardWidth = 300;
+    const cardWidth = 370;
     const gap = 20;
     const padding = 40;
     const totalWidth = selectedData.length * cardWidth + (selectedData.length - 1) * gap + padding;
@@ -226,7 +226,7 @@ export const CompareTable: React.FC<CompareTableProps> = ({
               color: 'white',
               textAlign: 'center',
               borderRadius: '16px 16px 0 0',
-              width: '300px',
+              width: '370px',
               flexShrink: 0,
               position: 'relative',
               boxShadow: '0 4px 12px rgba(102, 126, 234, 0.3), 0 2px 6px rgba(118, 75, 162, 0.2)',
@@ -299,7 +299,7 @@ export const CompareTable: React.FC<CompareTableProps> = ({
               overflow: 'visible',
               cursor: 'pointer',
               height: 'fit-content',
-              width: '300px',
+              width: '370px',
               flexShrink: 0,
               transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)'
             }}
@@ -328,7 +328,7 @@ export const CompareTable: React.FC<CompareTableProps> = ({
                         onClick={() => toggleGroup(group.category)}
                         style={{
                           background: '#fafbfc',
-                          padding: '20px 24px',
+                          padding: '14px 10px',
                           border: 'none',
                           borderBottom: '1px solid #f0f0f0',
                           width: '100%',
@@ -346,9 +346,9 @@ export const CompareTable: React.FC<CompareTableProps> = ({
                         }}
                       >
                         <div style={{
-                          fontWeight: '600',
+                          fontWeight: '800',
                           color: '#1d1d1f',
-                          fontSize: '15px',
+                          fontSize: '20px',
                           marginRight: '12px',
                           letterSpacing: '-0.025em'
                         }}>
@@ -403,8 +403,8 @@ export const CompareTable: React.FC<CompareTableProps> = ({
                                 }}>
                                 {/* 属性名称 */}
                                 <div style={{
-                                  flex: '0 40%',
-                                  padding: '12px 20px',
+                                  flex: '0 25%',
+                                  padding: '12px 0px 12px 10px',
                                   fontWeight: '500',
                                   color: '#1d1d1f',
                                   fontSize: '14px',
@@ -418,7 +418,7 @@ export const CompareTable: React.FC<CompareTableProps> = ({
                                 {/* 属性值 */}
                                 <div style={{
                                   flex: '1',
-                                  padding: '12px 20px',
+                                  padding: '12px 5px 12px 0px',
                                   fontSize: '14px',
                                   color: hasDiff ? '#d97706' : '#424245',
                                   fontWeight: '400',
