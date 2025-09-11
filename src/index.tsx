@@ -47,6 +47,32 @@ export const ProductCompare: React.FC = () => {
           alignItems: 'center',
           gap: '20px'
         }}>
+          <button
+            onClick={() => setSelectorShown(true)}
+            style={{
+              padding: '12px 24px',
+              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+              color: 'white',
+              border: 'none',
+              borderRadius: '12px',
+              fontSize: '16px',
+              fontWeight: '600',
+              cursor: 'pointer',
+              letterSpacing: '-0.025em',
+              transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+              boxShadow: '0 2px 8px rgba(102, 126, 234, 0.3)'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.transform = 'translateY(-2px)';
+              e.currentTarget.style.boxShadow = '0 8px 24px rgba(102, 126, 234, 0.4)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.transform = 'translateY(0)';
+              e.currentTarget.style.boxShadow = '0 2px 8px rgba(102, 126, 234, 0.3)';
+            }}
+          >
+            选择产品 ({selectedIds.length})
+          </button>
 
           {/* 控制选项 */}
           <div style={{
@@ -86,9 +112,10 @@ export const ProductCompare: React.FC = () => {
             e.currentTarget.style.transform = 'translateY(-1px)';
           }}
           onMouseLeave={(e) => {
-            e.currentTarget.style.backgroundColor = '#fef3c7';
+            e.currentTarget.style.backgroundColor = '#fffff';
             e.currentTarget.style.transform = 'translateY(0)';
-          }}>
+          }}
+          >
             <input
               type="checkbox"
               checked={showDiff}
@@ -103,32 +130,6 @@ export const ProductCompare: React.FC = () => {
             只显示有差异的属性
           </label>
           </div>
-          <button
-            onClick={() => setSelectorShown(true)}
-            style={{
-              padding: '12px 24px',
-              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-              color: 'white',
-              border: 'none',
-              borderRadius: '12px',
-              fontSize: '15px',
-              fontWeight: '600',
-              cursor: 'pointer',
-              letterSpacing: '-0.025em',
-              transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
-              boxShadow: '0 2px 8px rgba(102, 126, 234, 0.3)'
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.transform = 'translateY(-2px)';
-              e.currentTarget.style.boxShadow = '0 8px 24px rgba(102, 126, 234, 0.4)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.transform = 'translateY(0)';
-              e.currentTarget.style.boxShadow = '0 2px 8px rgba(102, 126, 234, 0.3)';
-            }}
-          >
-            选择产品对比 ({selectedIds.length})
-          </button>
         </div>
       </div>
 

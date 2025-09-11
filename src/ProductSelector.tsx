@@ -32,14 +32,50 @@ export const ProductSelector: React.FC<ProdSelectorProps> = ({
     }
   }, [visible, preSelectedIds]);
 
-  // 获取产品显示名称
+  // 产品显示名称
   const getProdName = useCallback((record: any) => {
-    // 使用第二个字段作为标题
-    if (fields.length > 1) {
-      const secondFieldValue = record.getCellValueString(fields[1].id);
-      return secondFieldValue || '未命名产品';
+    // 使用产品分类字段作为标题
+    const categoryField = fields.find(field =>
+      field.name.includes('产品分类') 
+    );
+
+    if (categoryField) {
+      const categoryValue = record.getCellValueString(categoryField.id);
+      if (categoryValue && categoryValue.trim()) {
+        let processedValue = categoryValue.trim();
+        // 如果包含"/"符号，删除第一个"/"前的文字和第一个"/"
+        const slashIndex = processedValue.indexOf('/');
+        if (slashIndex !== -1) {
+          processedValue = processedValue.substring(slashIndex + 1);
+        }
+        return processedValue;
+      } else {
+        return '未分类产品';
+      }
     }
     return record.title || '未命名产品';
+  }, [fields]);
+
+  // 获取产品详细信息显示
+  const getProdDetails = useCallback((record: any) => {
+    const details: string[] = [];
+
+    // 查找并显示关键字段：内存、存储空间等
+    fields.forEach(field => {
+      const fieldName = field.name.toLowerCase();
+      const fieldValue = record.getCellValueString(field.id);
+
+      // 检查是否为关键字段
+      if (fieldValue && fieldValue.trim()) {
+        if (fieldName.includes('内存') || 
+            fieldName.includes('存储空间') ||
+            fieldName === '69码') {
+          details.push(`${field.name}: ${fieldValue}`);
+        }
+      }
+    });
+
+    return details;
   }, [fields]);
 
   // 过滤产品数据
@@ -202,6 +238,7 @@ export const ProductSelector: React.FC<ProdSelectorProps> = ({
                 const productId = record.id;
                 const isSelected = selectedProds.has(productId);
                 const isHovered = hoveredProductId === productId;
+                const productDetails = getProdDetails(record);
 
                 return (
                   <div
@@ -212,7 +249,7 @@ export const ProductSelector: React.FC<ProdSelectorProps> = ({
                     style={{
                       border: (isSelected || isHovered) ? '2px solid #667eea' : '2px solid transparent',
                       borderRadius: '8px',
-                      padding: '10px',
+                      padding: '12px',
                       cursor: 'pointer',
                       background: isSelected ? 'linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%)' : (isHovered ? '#f8f9fa' : 'white'),
                       transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
@@ -220,17 +257,53 @@ export const ProductSelector: React.FC<ProdSelectorProps> = ({
                       marginTop: '5px',
                       boxShadow: isSelected ? '0 4px 12px rgba(102, 126, 234, 0.3), 0 2px 6px rgba(102, 126, 234, 0.2)' : '0 1px 4px rgba(0,0,0,0.08)',
                       position: 'relative',
-                      overflow: 'hidden'
+                      overflow: 'hidden',
+                      minHeight: '80px'
                     }}
                   >
-
+                    {/* 产品标题 */}
                     <h3 style={{
                       fontSize: '14px',
                       color: '#333',
-                      fontWeight: 'bold'
+                      fontWeight: 'bold',
+                      margin: '0 0 8px 0'
                     }}>
                       {getProdName(record)}
                     </h3>
+
+                    {/* 产品详细信息 */}
+                    {productDetails.length > 0 && (
+                      <div style={{
+                        fontSize: '12px',
+                        color: '#666',
+                        lineHeight: '1.4'
+                      }}>
+                        {productDetails.slice(0, 3).map((detail, index) => (
+                          <div key={index} style={{
+                            marginBottom: index < Math.min(productDetails.length - 1, 2) ? '4px' : '0',
+                            display: 'flex',
+                            justifyContent: 'space-between'
+                          }}>
+                            <span style={{ fontWeight: '500' }}>
+                              {detail.split(':')[0]}:
+                            </span>
+                            <span style={{ color: '#444' }}>
+                              {detail.split(':')[1]}
+                            </span>
+                          </div>
+                        ))}
+                        {productDetails.length > 3 && (
+                          <div style={{
+                            fontSize: '11px',
+                            color: '#999',
+                            marginTop: '4px',
+                            fontStyle: 'italic'
+                          }}>
+                            +{productDetails.length - 3} 更多规格...
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 );
               })}

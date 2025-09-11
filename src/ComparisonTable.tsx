@@ -38,10 +38,24 @@ export const CompareTable: React.FC<CompareTableProps> = ({
 
   // 获取产品显示标题
   const getTitle = useCallback((record: any) => {
-    // 使用第二个字段作为标题
-    if (fields.length > 1) {
-      const secondFieldValue = record.getCellValueString(fields[1].id);
-      return secondFieldValue || '未命名产品';
+    // 使用产品分类字段作为标题
+    const categoryField = fields.find(field =>
+      field.name.includes('产品分类')
+    );
+
+    if (categoryField) {
+      const categoryValue = record.getCellValueString(categoryField.id);
+      if (categoryValue && categoryValue.trim()) {
+        let processedValue = categoryValue.trim();
+        // 如果包含"/"符号，删除第一个"/"前的文字和第一个"/"
+        const slashIndex = processedValue.indexOf('/');
+        if (slashIndex !== -1) {
+          processedValue = processedValue.substring(slashIndex + 1);
+        }
+        return processedValue;
+      } else {
+        return '未分类产品';
+      }
     }
     return record.title || '未命名产品';
   }, [fields]);
@@ -234,8 +248,8 @@ export const CompareTable: React.FC<CompareTableProps> = ({
               borderBottom: '1px solid rgba(0, 0, 0, 0.1)'
             }}>
               <div style={{
-                fontSize: '15px',
-                fontWeight: '600',
+                fontSize: '16px',
+                fontWeight: '900',
                 letterSpacing: '-0.022em',
                 lineHeight: '1.2'
               }}>
@@ -245,7 +259,7 @@ export const CompareTable: React.FC<CompareTableProps> = ({
                 onClick={() => onRemoveProduct(product.id)}
                 style={{
                   position: 'absolute',
-                  top: '5px',
+                  top: '4px',
                   right: '5px',
                   color: 'white',
                   border: 'none',
@@ -253,24 +267,22 @@ export const CompareTable: React.FC<CompareTableProps> = ({
                   width: '20px',
                   height: '20px',
                   cursor: 'pointer',
-                  fontSize: '18px',
-                  fontWeight: '400',
+                  fontSize: '14px',
+                  fontWeight: '800',
+                  lineHeight: '1', 
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   background: 'rgba(255, 255, 255, 0.2)',
-                  backdropFilter: 'blur(10px)',
                   zIndex: 10,
                   transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                   boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)'
                 }}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.background = 'rgba(239, 68, 68, 0.9)';
-                  e.currentTarget.style.boxShadow = '0 4px 12px rgba(239, 68, 68, 0.4)';
                 }}
                 onMouseLeave={(e) => {
                   e.currentTarget.style.background = 'rgba(255, 255, 255, 0.2)';
-                  e.currentTarget.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.1)';
                 }}
                 title="移除产品"
               >
@@ -346,9 +358,9 @@ export const CompareTable: React.FC<CompareTableProps> = ({
                         }}
                       >
                         <div style={{
-                          fontWeight: '800',
+                          fontWeight: 'bolder',
                           color: '#1d1d1f',
-                          fontSize: '20px',
+                          fontSize: '18px',
                           marginRight: '12px',
                           letterSpacing: '-0.025em'
                         }}>
@@ -424,7 +436,11 @@ export const CompareTable: React.FC<CompareTableProps> = ({
                                   fontWeight: '400',
                                   textAlign: 'center',
                                   wordBreak: 'break-word',
-                                  lineHeight: '1.4'
+                                  lineHeight: '1.4',
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  justifyContent: 'center',
+                                  minHeight: '40px'
                                 }}>
                                   {formatValue(product[`${attributeName}_string`] || '—')}
                                 </div>
