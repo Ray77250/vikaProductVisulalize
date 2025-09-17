@@ -53,7 +53,6 @@ export const ProductSelector: React.FC<ProdSelectorProps> = ({
         return '未分类产品';
       }
     }
-    return record.title || '未命名产品';
   }, [fields]);
 
   // 获取产品详细信息显示
@@ -144,7 +143,24 @@ export const ProductSelector: React.FC<ProdSelectorProps> = ({
           justifyContent: 'space-between',
           alignItems: 'center'
         }}>
-          <h2 style={{ margin: 0, color: '#333', fontSize: '16px' }}>选择产品进行对比</h2>
+          <input
+            type="text"
+            placeholder={`搜索产品分类`}
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            onMouseEnter={() => setIsSearchHovered(true)}
+            onMouseLeave={() => setIsSearchHovered(false)}
+            style={{
+              flex: 1,
+              marginRight: '12px',
+              padding: '8px 12px',
+              border: `2px solid ${isSearchHovered ? '#667eea' : '#e0e0e0'}`,
+              borderRadius: '6px',
+              fontSize: '14px',
+              outline: 'none',
+              transition: 'border-color 0.2s ease'
+            }}
+          />
           <button
             onClick={handleCancel}
             style={{
@@ -173,27 +189,6 @@ export const ProductSelector: React.FC<ProdSelectorProps> = ({
           >
             ×
           </button>
-        </div>
-
-        {/* 搜索框 */}
-        <div style={{ padding: '16px' }}>
-          <input
-            type="text"
-            placeholder={`搜索${fields.length > 1 ? fields[1].name : '产品名称'}`}
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            onMouseEnter={() => setIsSearchHovered(true)}
-            onMouseLeave={() => setIsSearchHovered(false)}
-            style={{
-              width: '100%',
-              padding: '8px',
-              border: `2px solid ${isSearchHovered ? '#667eea' : '#e0e0e0'}`,
-              borderRadius: '6px',
-              fontSize: '14px',
-              outline: 'none',
-              transition: 'border-color 0.2s ease'
-            }}
-          />
         </div>
 
         {/* 产品网格 */}
