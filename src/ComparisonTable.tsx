@@ -1,4 +1,4 @@
-import React, { useMemo, useCallback, useEffect, useState } from 'react';
+import React, { useMemo, useCallback, useEffect, useState, useRef, useLayoutEffect } from 'react';
 import { useDatasheet, useViewIds, useFields, useRecordsAll } from '@apitable/widget-sdk';
 
 interface CompareTableProps {
@@ -22,6 +22,12 @@ export const CompareTable: React.FC<CompareTableProps> = ({
   const records = useRecordsAll();
   // 分组展开状态管理
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
+  // 存储每个分组中每个属性的实际最大高度
+  const [rowHeights, setRowHeights] = useState<{ [groupKey: string]: { [attrKey: string]: number } }>({});
+  // 用于跟踪是否已经测量过高度
+  const [measured, setMeasured] = useState(false);
+  // 存储属性行元素的引用
+  const rowRefs = useRef<{ [key: string]: HTMLElement }>({});
 
   // 切换分组展开状态
   const toggleGroup = useCallback((category: string) => {
@@ -187,6 +193,41 @@ export const CompareTable: React.FC<CompareTableProps> = ({
 
     return value;
   }, []);
+
+  // 测量并更新每个分组中各属性的实际最大高度
+  useLayoutEffect(() => {
+    if (measured) return;
+
+    const heights: { [groupKey: string]: { [attrKey: string]: number } } = {};
+
+    dispGroups.forEach(group => {
+      if (!expandedGroups.has(group.category)) return;
+
+      const gKey = group.category;
+      heights[gKey] = {};
+
+      group.attributes.forEach(attr => {
+        let maxH = 0;
+
+        selectedData.forEach(product => {
+          const k = `${gKey}-${attr}-${product.id}`;
+          const el = rowRefs.current[k];
+          if (el) maxH = Math.max(maxH, el.offsetHeight);
+        });
+
+        heights[gKey][attr] = Math.max(maxH, 40);
+      });
+    });
+
+    setRowHeights(heights);
+    setMeasured(true);
+  }, [dispGroups, expandedGroups, selectedData, measured]);
+
+  // 当分组展开状态或数据变化时，重置测量状态
+  useEffect(() => {
+    setMeasured(false);
+    rowRefs.current = {};
+  }, [expandedGroups, selectedData]);
 
   if (selectedData.length === 0) {
     return (
@@ -399,14 +440,25 @@ export const CompareTable: React.FC<CompareTableProps> = ({
                             const hasDiff = hasDiffs(attributeName);
                             if (showDiff && !hasDiff) return null;
 
+                            const rowKey = `${group.category}-${attributeName}-${product.id}`;
+                            const measuredHeight = rowHeights[group.category]?.[attributeName];
+
                             return (
-                              <div key={attributeName} style={{
-                                display: 'flex',
-                                background: hasDiff ? '#fffbeb' : '#ffffff',
-                                borderBottom: '1px solid #f7f8f9',
-                                padding: '2px 0',
-                                transition: 'all 0.15s ease'
-                              }}
+                              <div key={attributeName}
+                                ref={(el) => {
+                                  if (el && !measured) {
+                                    rowRefs.current[rowKey] = el;
+                                  }
+                                }}
+                                style={{
+                                  display: 'flex',
+                                  background: hasDiff ? '#fffbeb' : '#ffffff',
+                                  borderBottom: '1px solid #f7f8f9',
+                                  padding: '2px 0',
+                                  transition: 'all 0.15s ease',
+                                  ...(measured && measuredHeight ? { height: `${measuredHeight}px` } : {}),
+                                  minHeight: '40px'
+                                }}
                                 onMouseEnter={(e) => {
                                   e.currentTarget.style.backgroundColor = hasDiff ? '#fef3c7' : '#fafbfc';
                                 }}
@@ -439,8 +491,9 @@ export const CompareTable: React.FC<CompareTableProps> = ({
                                   lineHeight: '1.4',
                                   display: 'flex',
                                   flexDirection: 'column',
+                                  alignItems: 'center',
                                   justifyContent: 'center',
-                                  minHeight: '40px'
+                                  overflow: 'visible'
                                 }}>
                                   {formatValue(product[`${attributeName}_string`] || '—')}
                                 </div>
@@ -461,3 +514,4 @@ export const CompareTable: React.FC<CompareTableProps> = ({
     </div>
   );
 };
+
